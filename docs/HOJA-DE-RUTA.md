@@ -6,7 +6,8 @@
 - [x] Puntaje con los casos de referencia
 - [x] 22 de las 31 fuentes, con caché y cuotas
 - [x] Exportación a JSON y Markdown
-- [ ] Prueba con respuestas reales de cada fuente
+- [x] Prueba con respuestas reales de 7 fuentes
+- [ ] Prueba con respuestas reales de las otras 15
 - [ ] Las 9 fuentes restantes: Team Cymru, Censys, SecurityTrails, Google Safe Browsing, PhishTank, Hybrid Analysis, Triage, EmailRep y Numverify
 
 ## Aplicación web

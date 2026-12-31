@@ -332,7 +332,8 @@ def crtsh(ctx: Contexto, ind: Indicador) -> Resultado:
     d = ctx.pedir("https://crt.sh/", params={"q": ind.valor, "output": "json"})
     if not isinstance(d, list):
         raise ErrorFuente("respuesta_inesperada")
-    nombres = sorted({n.lower() for x in d for n in _campo(x, "name_value", str).split("\n") if n})
+    nombres = sorted({n.lower() for x in d for n in _campo(x, "name_value", str).split("\n")
+                      if ("." + n.lower()).endswith("." + ind.valor)})
     return _contexto(f"{len(d)} certificados, {len(nombres)} nombres" if d else "sin certificados",
                      facts={"certificates": len(d), "names": nombres[:50]})
 
@@ -541,8 +542,10 @@ def pulsedive(ctx: Contexto, ind: Indicador) -> Resultado:
 @fuente("hudsonrock", "Hudson Rock", {"email", "domain", "username"}, hosts=["cavalier.hudsonrock.com"],
         limites=((1, 1),))
 def hudsonrock(ctx: Contexto, ind: Indicador) -> Resultado:
+    # Busca por dominio registrado: con «www.» respondería cero aunque haya víctimas.
+    valor = ind.valor.removeprefix("www.") if ind.tipo == "domain" else ind.valor
     d = ctx.pedir("https://cavalier.hudsonrock.com/api/json/v2/osint-tools/search-by-" + ind.tipo,
-                  params={ind.tipo: ind.valor})
+                  params={ind.tipo: valor})
     # Informa víctimas de robo de credenciales, no malicia. Solo en email mide a esa cuenta.
     if ind.tipo == "domain":
         empleados, usuarios = _campo(d, "employees", int), _campo(d, "users", int)

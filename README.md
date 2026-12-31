@@ -16,7 +16,7 @@ Investiga indicadores de compromiso (IOC) desde la terminal de Linux. Escribes u
 | Versión de terminal | Funciona, con 22 de las 31 fuentes del catálogo |
 | Aplicación web | Solo diseño. Todavía no hay código |
 
-Los tests cubren cada fuente con respuestas ficticias, y los endpoints se contrastaron con la documentación disponible. Falta probarlas con respuestas reales: si una fuente devuelve algo inesperado, Kuntur lo muestra como error y sigue con las demás.
+Probadas con respuestas reales el 31-12-2026: RIPE Stat, IPinfo, Shodan InternetDB, Feodo Tracker, RDAP, crt.sh y Hudson Rock. Las otras 15 solo tienen tests con respuestas ficticias. Si una fuente devuelve algo inesperado, Kuntur lo muestra como error y sigue con las demás.
 
 ## Instalar
 

@@ -117,6 +117,14 @@ class Veredictos(Base):
                 with self.subTest(id_, basura=basura), self.assertRaises(ErrorFuente):
                     self.correr(id_, valor, basura)
 
+    def test_crtsh_solo_lista_nombres_del_dominio(self):
+        r, _ = self.correr("crtsh", "example.com", [{"name_value": "a.example.com\nu@example.com\nx.miexample.com"}])
+        self.assertEqual(r.facts["names"], ["a.example.com"])
+
+    def test_hudsonrock_consulta_sin_www(self):
+        _, pedir = self.correr("hudsonrock", "www.example.com", {"employees": 0, "users": 0})
+        self.assertEqual(pedir.call_args.kwargs["params"], {"domain": "example.com"})
+
     def test_feodo_vacio_no_opina(self):
         r, _ = self.correr("feodo", "8.8.8.8", [])
         self.assertEqual((r.status, r.error_code), ("skipped", "empty_dataset"))
