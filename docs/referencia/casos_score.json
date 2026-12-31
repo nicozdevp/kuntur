@@ -1,0 +1,462 @@
+[
+  {
+    "caso": "ningun modulo respondio",
+    "entrada": [
+      {
+        "module": "virustotal",
+        "status": "error"
+      }
+    ],
+    "esperado": {
+      "score": null,
+      "label": "NO DATA",
+      "tags": []
+    }
+  },
+  {
+    "caso": "todos responden sin hallazgos",
+    "entrada": [
+      {
+        "module": "feodo",
+        "status": "ok",
+        "verdict": "unknown",
+        "risk": 0.0
+      },
+      {
+        "module": "ipinfo",
+        "status": "ok",
+        "verdict": "context",
+        "risk": 0.0
+      }
+    ],
+    "esperado": {
+      "score": 0,
+      "label": "NO SIGNALS",
+      "tags": []
+    }
+  },
+  {
+    "caso": "C2 confirmado, el resto no lo conoce",
+    "entrada": [
+      {
+        "module": "feodo",
+        "status": "ok",
+        "verdict": "malicious",
+        "risk": 1,
+        "confirmed": true
+      },
+      {
+        "module": "abuseipdb",
+        "status": "ok",
+        "verdict": "unknown",
+        "risk": 0.0
+      },
+      {
+        "module": "ipinfo",
+        "status": "ok",
+        "verdict": "context",
+        "risk": 0.0
+      }
+    ],
+    "esperado": {
+      "score": 100,
+      "label": "CRITICAL THREAT",
+      "tags": []
+    }
+  },
+  {
+    "caso": "C2 confirmado aunque GreyNoise diga benigno",
+    "entrada": [
+      {
+        "module": "feodo",
+        "status": "ok",
+        "verdict": "malicious",
+        "risk": 1,
+        "confirmed": true
+      },
+      {
+        "module": "greynoise",
+        "status": "ok",
+        "verdict": "clean",
+        "risk": 0.0
+      }
+    ],
+    "esperado": {
+      "score": 90,
+      "label": "CRITICAL THREAT",
+      "tags": []
+    }
+  },
+  {
+    "caso": "muestra en MalwareBazaar, VirusTotal con 0 detecciones",
+    "entrada": [
+      {
+        "module": "malwarebazaar",
+        "status": "ok",
+        "verdict": "malicious",
+        "risk": 1,
+        "confirmed": true
+      },
+      {
+        "module": "virustotal",
+        "status": "ok",
+        "verdict": "clean",
+        "risk": 0.0
+      }
+    ],
+    "esperado": {
+      "score": 85,
+      "label": "CRITICAL THREAT",
+      "tags": []
+    }
+  },
+  {
+    "caso": "un solo reporte en AbuseIPDB, VirusTotal limpio",
+    "entrada": [
+      {
+        "module": "abuseipdb",
+        "status": "ok",
+        "verdict": "malicious",
+        "risk": 1,
+        "reports": 1
+      },
+      {
+        "module": "virustotal",
+        "status": "ok",
+        "verdict": "clean",
+        "risk": 0.0
+      }
+    ],
+    "esperado": {
+      "score": 40,
+      "label": "SUSPICIOUS",
+      "tags": []
+    }
+  },
+  {
+    "caso": "escaner benigno conocido con reportes",
+    "entrada": [
+      {
+        "module": "greynoise",
+        "status": "ok",
+        "verdict": "clean",
+        "risk": 0.0
+      },
+      {
+        "module": "abuseipdb",
+        "status": "ok",
+        "verdict": "suspicious",
+        "risk": 0.6,
+        "reports": 30
+      },
+      {
+        "module": "virustotal",
+        "status": "ok",
+        "verdict": "suspicious",
+        "risk": 0.1
+      }
+    ],
+    "esperado": {
+      "score": 17,
+      "label": "LOW RISK",
+      "tags": []
+    }
+  },
+  {
+    "caso": "email en infostealer, EmailRep limpio",
+    "entrada": [
+      {
+        "module": "hudsonrock",
+        "status": "ok",
+        "verdict": "suspicious",
+        "risk": 1
+      },
+      {
+        "module": "emailrep",
+        "status": "ok",
+        "verdict": "clean",
+        "risk": 0.0
+      }
+    ],
+    "esperado": {
+      "score": 64,
+      "label": "HIGH RISK",
+      "tags": []
+    }
+  },
+  {
+    "caso": "2 detecciones debiles en VirusTotal",
+    "entrada": [
+      {
+        "module": "virustotal",
+        "status": "ok",
+        "verdict": "suspicious",
+        "risk": 0.2
+      }
+    ],
+    "esperado": {
+      "score": 20,
+      "label": "LOW RISK",
+      "tags": []
+    }
+  },
+  {
+    "caso": "dominio legitimo con victimas de infostealer, solo opina Hudson Rock",
+    "entrada": [
+      {
+        "module": "hudsonrock",
+        "status": "ok",
+        "verdict": "context",
+        "risk": 0.0
+      },
+      {
+        "module": "rdap",
+        "status": "ok",
+        "verdict": "context",
+        "risk": 0.0
+      }
+    ],
+    "esperado": {
+      "score": null,
+      "label": "INSUFFICIENT DATA",
+      "tags": []
+    }
+  },
+  {
+    "caso": "dominio legitimo con victimas de infostealer, VirusTotal limpio",
+    "entrada": [
+      {
+        "module": "hudsonrock",
+        "status": "ok",
+        "verdict": "context",
+        "risk": 0.0
+      },
+      {
+        "module": "virustotal",
+        "status": "ok",
+        "verdict": "clean",
+        "risk": 0.0
+      }
+    ],
+    "esperado": {
+      "score": 0,
+      "label": "LOW RISK",
+      "tags": []
+    }
+  },
+  {
+    "caso": "plataforma legitima que aloja un archivo activo segun URLhaus",
+    "entrada": [
+      {
+        "module": "urlhaus",
+        "status": "ok",
+        "verdict": "suspicious",
+        "risk": 0.5
+      },
+      {
+        "module": "virustotal",
+        "status": "ok",
+        "verdict": "clean",
+        "risk": 0.0
+      },
+      {
+        "module": "pulsedive",
+        "status": "ok",
+        "verdict": "clean",
+        "risk": 0.0
+      }
+    ],
+    "esperado": {
+      "score": 18,
+      "label": "LOW RISK",
+      "tags": []
+    }
+  },
+  {
+    "caso": "URL exacta activa en URLhaus, VirusTotal limpio",
+    "entrada": [
+      {
+        "module": "urlhaus",
+        "status": "ok",
+        "verdict": "malicious",
+        "risk": 1,
+        "confirmed": true
+      },
+      {
+        "module": "virustotal",
+        "status": "ok",
+        "verdict": "clean",
+        "risk": 0.0
+      }
+    ],
+    "esperado": {
+      "score": 75,
+      "label": "CRITICAL THREAT",
+      "tags": []
+    }
+  },
+  {
+    "caso": "10 o mas motores de VirusTotal, IPQS y GreyNoise limpios",
+    "entrada": [
+      {
+        "module": "virustotal",
+        "status": "ok",
+        "verdict": "malicious",
+        "risk": 1,
+        "confirmed": true
+      },
+      {
+        "module": "ipqs",
+        "status": "ok",
+        "verdict": "clean",
+        "risk": 0.0
+      },
+      {
+        "module": "greynoise",
+        "status": "ok",
+        "verdict": "clean",
+        "risk": 0.0
+      }
+    ],
+    "esperado": {
+      "score": 75,
+      "label": "CRITICAL THREAT",
+      "tags": []
+    }
+  },
+  {
+    "caso": "6 motores de VirusTotal, IPQS y GreyNoise limpios",
+    "entrada": [
+      {
+        "module": "virustotal",
+        "status": "ok",
+        "verdict": "malicious",
+        "risk": 0.6
+      },
+      {
+        "module": "ipqs",
+        "status": "ok",
+        "verdict": "clean",
+        "risk": 0.0
+      },
+      {
+        "module": "greynoise",
+        "status": "ok",
+        "verdict": "clean",
+        "risk": 0.0
+      }
+    ],
+    "esperado": {
+      "score": 50,
+      "label": "HIGH RISK",
+      "tags": []
+    }
+  },
+  {
+    "caso": "muchos pulsos de OTX y nada mas",
+    "entrada": [
+      {
+        "module": "otx",
+        "status": "ok",
+        "verdict": "suspicious",
+        "risk": 0.4
+      }
+    ],
+    "esperado": {
+      "score": 40,
+      "label": "SUSPICIOUS",
+      "tags": []
+    }
+  },
+  {
+    "caso": "fallan todas las fuentes que opinan",
+    "entrada": [
+      {
+        "module": "virustotal",
+        "status": "error"
+      },
+      {
+        "module": "abuseipdb",
+        "status": "rate_limit"
+      },
+      {
+        "module": "ipinfo",
+        "status": "ok",
+        "verdict": "context",
+        "risk": 0.0
+      }
+    ],
+    "esperado": {
+      "score": null,
+      "label": "INSUFFICIENT DATA",
+      "tags": [
+        "PARTIAL"
+      ]
+    }
+  },
+  {
+    "caso": "lista de Feodo vacia y solo contexto",
+    "entrada": [
+      {
+        "module": "feodo",
+        "status": "skipped"
+      },
+      {
+        "module": "internetdb",
+        "status": "ok",
+        "verdict": "context",
+        "risk": 0.0
+      }
+    ],
+    "esperado": {
+      "score": null,
+      "label": "INSUFFICIENT DATA",
+      "tags": []
+    }
+  },
+  {
+    "caso": "una fuente no lo conoce y otra agota el tiempo",
+    "entrada": [
+      {
+        "module": "abuseipdb",
+        "status": "ok",
+        "verdict": "unknown",
+        "risk": 0.0
+      },
+      {
+        "module": "virustotal",
+        "status": "timeout"
+      }
+    ],
+    "esperado": {
+      "score": 0,
+      "label": "NO SIGNALS",
+      "tags": [
+        "PARTIAL"
+      ]
+    }
+  },
+  {
+    "caso": "hallazgo confirmado con otra fuente caida",
+    "entrada": [
+      {
+        "module": "threatfox",
+        "status": "ok",
+        "verdict": "malicious",
+        "risk": 0.9,
+        "confirmed": true
+      },
+      {
+        "module": "virustotal",
+        "status": "timeout"
+      }
+    ],
+    "esperado": {
+      "score": 90,
+      "label": "CRITICAL THREAT",
+      "tags": [
+        "PARTIAL"
+      ]
+    }
+  }
+]

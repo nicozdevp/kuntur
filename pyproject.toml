@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kuntur-cli"
+description = "Investigación pasiva de indicadores de compromiso (IOC) desde la terminal"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "nicozdevp" }]
+keywords = ["osint", "ioc", "threat-intelligence", "soc", "cli"]
+dependencies = []
+dynamic = ["version"]
+
+[project.urls]
+Repository = "https://github.com/nicozdevp/kuntur"
+
+[project.scripts]
+kuntur = "kuntur.cli:main"
+
+[tool.setuptools]
+packages = ["kuntur"]
+
+[tool.setuptools.package-data]
+kuntur = ["data/tlds.txt"]
+
+[tool.setuptools.dynamic]
+version = { attr = "kuntur.__version__" }
+
+[tool.ruff]
+line-length = 120
+extend-exclude = ["docs"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S"]
+ignore = ["S603"]  # Sherlock se ejecuta con lista de argumentos y sin shell
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S", "E501"]
+"kuntur/red.py" = ["S310"]  # pedir() ya exige https y un host permitido
+"kuntur/motor.py" = ["S101"]
