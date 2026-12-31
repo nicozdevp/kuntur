@@ -1,10 +1,13 @@
 # Kuntur
 
-Investiga indicadores de compromiso (IOC) desde la terminal de Linux. Escribes una IP, un dominio, una URL, un hash, un email o un username; Kuntur consulta varias fuentes OSINT en paralelo y entrega un puntaje de riesgo con su explicación.
+Investiga indicadores de compromiso (IOC) desde la terminal de Linux o desde una página local en tu navegador. Escribes una IP, un dominio, una URL, un hash, un email o un username; Kuntur consulta varias fuentes OSINT en paralelo y entrega un puntaje de riesgo con su explicación.
 
 *Kuntur* es cóndor en quechua: observa desde lejos. La herramienta nunca contacta al objetivo, solo pregunta a terceros por él.
 
-- **Liviana:** un solo archivo, sin dependencias. Solo necesita Python 3.11 o superior.
+![Página local de Kuntur con una IP de la lista pública de Feodo Tracker](docs/referencia/web.png)
+
+- **Dos formas de usarla:** la terminal es un solo archivo sin dependencias. La página local es opcional y comparte claves, perfil, caché y cuotas con ella.
+- **Solo necesita Python 3.11 o superior.** La página viene compilada, así que no hace falta Node.
 - **Funciona sin claves:** 12 fuentes no las exigen. Para tener un puntaje útil conviene agregar algunas, porque casi todas las que opinan sobre riesgo piden una.
 - **Cuida tu red:** las IP privadas, los rangos de VPN y los dominios internos no salen de tu equipo.
 - **Honesta con la duda:** "sin registros" nunca aparece como seguro.
@@ -14,7 +17,7 @@ Investiga indicadores de compromiso (IOC) desde la terminal de Linux. Escribes u
 | Parte | Estado |
 |---|---|
 | Versión de terminal | Funciona, con 22 de las 31 fuentes del catálogo |
-| Aplicación web | Solo diseño. Todavía no hay código |
+| Página local | Funciona, con las mismas 22 fuentes, historial, comparación, grafo y mapa |
 
 Probadas con respuestas reales el 31-12-2026: RIPE Stat, IPinfo, Shodan InternetDB, Feodo Tracker, RDAP, crt.sh y Hudson Rock. Las otras 15 solo tienen tests con respuestas ficticias. Si una fuente devuelve algo inesperado, Kuntur lo muestra como error y sigue con las demás.
 
@@ -23,12 +26,33 @@ Probadas con respuestas reales el 31-12-2026: RIPE Stat, IPinfo, Shodan Internet
 ```bash
 git clone https://github.com/nicozdevp/kuntur.git
 cd kuntur
-./install.sh
+./install.sh --web
 ```
 
-Se instala en `~/.local/bin/kuntur`. Para desinstalar, borra ese archivo.
+Eso instala la terminal y la página local. Si solo quieres la terminal, sin dependencias, usa `./install.sh`.
 
-## Usar
+Queda en `~/.local/bin/kuntur`. Con `--web`, sus dependencias van a un entorno propio en `~/.local/share/kuntur/venv`. En Ubuntu puede hacer falta `sudo apt install python3-venv`.
+
+**Actualizar:** `git pull` y repite el mismo comando. **Desinstalar:** borra `~/.local/bin/kuntur` y `~/.local/share/kuntur`, que también contiene el historial.
+
+**Windows:** abre `start.bat`. Instala lo necesario la primera vez y abre la página local.
+
+## Usar la página local
+
+```bash
+kuntur --web                      # abre http://127.0.0.1:8080
+kuntur --web --puerto 9000        # si el 8080 está ocupado
+kuntur --web --sin-navegador      # no abre el navegador
+```
+
+Solo se puede abrir desde tu propio equipo. Se cierra con Ctrl+C en la terminal.
+
+- **Claves y perfil:** se configuran en SETTINGS y valen también para la terminal.
+- **Fuentes:** elige una en la barra lateral para apagarla, ver su cuota o consultarla de nuevo.
+- **Historial:** guarda los escaneos durante 30 días en `~/.local/share/kuntur`. Abrir uno no consulta nada.
+- **Atajos:** `Ctrl+Enter` ejecuta, `Ctrl+K` busca, `Ctrl+Shift+L` limpia el registro y `Esc` cierra un panel.
+
+## Usar la terminal
 
 ```bash
 kuntur                                          # abre la consola interactiva
@@ -64,7 +88,7 @@ Códigos de salida: `0` consulta hecha, `1` error de archivo, `2` ningún indica
 kuntur --configurar      # crea ~/.config/kuntur/.env con permisos 600
 ```
 
-Abre ese archivo y agrega las claves que tengas. `kuntur --fuentes` muestra dónde obtener cada una. También puedes usar variables de entorno con los mismos nombres.
+Abre ese archivo y agrega las claves que tengas, o hazlo desde SETTINGS en la página local. `kuntur --fuentes` muestra dónde obtener cada una. También puedes usar variables de entorno con los mismos nombres.
 
 | Perfil | Cuándo usarlo | Fuentes |
 |---|---|---|
@@ -108,19 +132,21 @@ Cada consulta le revela el indicador a servicios externos. Investiga emails y us
 
 Si una URL trae credenciales, tokens o un email, Kuntur pregunta antes de enviarla. Los resultados se guardan 6 horas en `~/.cache/kuntur`; bórralos con `kuntur --borrar-cache`. Más detalles en [SECURITY.md](SECURITY.md).
 
-## Diseño de la aplicación web
-
-Así se verá la versión web cuando esté construida. Los datos son ficticios.
-
-![Diseño de la interfaz web de Kuntur](docs/referencia/mockup.png)
+## Documentación
 
 [Especificación](docs/ESPECIFICACION.md) · [Arquitectura](docs/ARQUITECTURA.md) · [Hoja de ruta](docs/HOJA-DE-RUTA.md) · [Decisiones](docs/DECISIONES.md)
 
 ## Desarrollo
 
 ```bash
+pip install -e '.[web]' httpx
 python3 -m unittest      # los tests no salen a internet
 ruff check .
+
+cd frontend              # solo para cambiar la página
+npm ci
+npm test -- --run
+npm run build            # actualiza kuntur/web/estatico
 ```
 
 | Archivo | Contenido |
@@ -131,9 +157,12 @@ ruff check .
 | `kuntur/puntaje.py` | Puntaje de riesgo |
 | `kuntur/red.py`, `almacen.py` | HTTPS, caché y cuotas |
 | `kuntur/salida.py`, `cli.py` | Terminal, exportación y argumentos |
+| `kuntur/grafo.py` | Relaciones que informan las fuentes |
+| `kuntur/web/` | Servidor local, escaneos en vivo, historial y página compilada |
+| `frontend/` | Código de la página, en React y TypeScript |
 
 La lista de TLD proviene de la [Public Suffix List](https://publicsuffix.org/).
 
 ## Licencia
 
-[MIT](LICENSE)
+[MIT](LICENSE). Las licencias de lo que incluye la página están en [licencias.md](kuntur/web/estatico/licencias.md) y [licencias-fuentes.txt](kuntur/web/estatico/licencias-fuentes.txt). El grafo usa [React Flow](https://reactflow.dev/).

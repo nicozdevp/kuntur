@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import os
 import re
+import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -33,6 +34,9 @@ PULSEDIVE_API_KEY=
 GITHUB_TOKEN=
 ETHERSCAN_API_KEY=
 """
+
+
+AJUSTES = frozenset({"USAGE_PROFILE", "KUNTUR_LICENSED", "KUNTUR_INTERNAL_DOMAINS"})
 
 
 class ErrorConfig(ValueError):
@@ -68,6 +72,7 @@ class Config:
     licencias: frozenset[str] = frozenset()
     sufijos: tuple[str, ...] = SUFIJOS_INTERNOS
     claves: dict[str, str] = field(default_factory=dict, repr=False)
+    desactivadas: frozenset[str] = frozenset()
     avisos: list[str] = field(default_factory=list)
 
 
@@ -76,7 +81,7 @@ def cargar(perfil: str | None = None) -> Config:
     valores: dict[str, str] = {}
     avisos = []
     if ruta.is_file():
-        if ruta.stat().st_mode & 0o077:
+        if os.name == "posix" and ruta.stat().st_mode & 0o077:
             avisos.append(f"Otros usuarios pueden leer tus claves. Corrígelo con: chmod 600 {ruta}")
         valores = leer_env(ruta.read_text(encoding="utf-8"))
     nombres = set(leer_env(PLANTILLA))
@@ -84,12 +89,11 @@ def cargar(perfil: str | None = None) -> Config:
     elegido = perfil or valores.get("USAGE_PROFILE") or "work"
     if elegido not in ("work", "personal"):
         raise ErrorConfig("USAGE_PROFILE debe ser work o personal")
-    ajustes = {"USAGE_PROFILE", "KUNTUR_LICENSED", "KUNTUR_INTERNAL_DOMAINS"}
     return Config(
         perfil=elegido,
         licencias=frozenset(_lista(valores.get("KUNTUR_LICENSED", ""))),
         sufijos=SUFIJOS_INTERNOS + _lista(valores.get("KUNTUR_INTERNAL_DOMAINS", "")),
-        claves={k: v for k, v in valores.items() if k in nombres - ajustes and v},
+        claves={k: v for k, v in valores.items() if k in nombres - AJUSTES and v},
         avisos=avisos,
     )
 
@@ -105,3 +109,45 @@ def crear_plantilla() -> tuple[Path, bool]:
     with os.fdopen(fd, "w", encoding="utf-8") as f:
         f.write(PLANTILLA)
     return ruta, True
+
+
+def nombres_de_claves() -> list[str]:
+    return [n for n in leer_env(PLANTILLA) if n not in AJUSTES]
+
+
+def fijada_por_entorno(nombre: str) -> bool:
+    """Una variable de entorno manda sobre el archivo, así que cambiarlo no tendría efecto."""
+    return bool(os.environ.get(nombre))
+
+
+def actualizar(cambios: dict[str, str]) -> None:
+    """Cambia valores en el archivo de configuración y conserva comentarios y permisos."""
+    for nombre, valor in cambios.items():
+        if nombre not in leer_env(PLANTILLA):
+            raise ErrorConfig(f"ajuste desconocido: {nombre}")
+        if not re.fullmatch(r"[!-~]{0,2000}", valor) or valor[:1] in ("'", '"'):
+            raise ErrorConfig(f"{nombre} contiene espacios o caracteres no válidos")
+    ruta, _ = crear_plantilla()
+    lineas = ruta.read_text(encoding="utf-8").splitlines()
+    for nombre, valor in cambios.items():
+        # Si estaba repetida, vale la última: se deja una sola.
+        patron = re.compile(rf"\s*(?:export\s+)?{nombre}\s*=")
+        donde = [i for i, linea in enumerate(lineas) if patron.match(linea)]
+        if donde:
+            lineas[donde[0]] = f"{nombre}={valor}"
+            lineas = [x for i, x in enumerate(lineas) if i not in donde[1:]]
+        else:
+            lineas.append(f"{nombre}={valor}")
+    # mkstemp crea el archivo con permisos 600, y el reemplazo es atómico.
+    fd, temporal = tempfile.mkstemp(dir=ruta.parent)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write("\n".join(lineas) + "\n")
+        os.replace(temporal, ruta.resolve())
+    except BaseException:
+        Path(temporal).unlink(missing_ok=True)
+        raise
+
+
+def ruta_datos() -> Path:
+    return Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share") / "kuntur" / "historial.db"

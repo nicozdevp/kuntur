@@ -24,7 +24,7 @@ Escribe uno o varios indicadores separados por espacio o |
   IP, dominio, URL, email, hash, dirección Ethereum o @username
 
   fuentes             estado de cada fuente
-  guardar ARCHIVO     exporta la última consulta (.json o .md)
+  guardar ARCHIVO     exporta la última consulta (.json, .md o .html)
   perfil personal     cambia de perfil en esta sesión (work o personal)
   ayuda               muestra este texto
   salir               también Ctrl+D"""
@@ -36,7 +36,7 @@ def _argumentos() -> argparse.ArgumentParser:
         epilog="Ejemplo: kuntur 8.8.8.8 'hxxps://evil[.]com/a' @usuario -o informe.md")
     p.add_argument("indicadores", nargs="*", help="IP, dominio, URL, email, hash, 0x… o @username")
     p.add_argument("-f", "--archivo", metavar="RUTA", help="lee indicadores de un archivo, o de - (stdin)")
-    p.add_argument("-o", "--salida", metavar="RUTA", help="guarda el informe en .json o .md")
+    p.add_argument("-o", "--salida", metavar="RUTA", help="guarda el informe en .json, .md o .html")
     p.add_argument("--json", action="store_true", help="escribe JSON en stdout, para usar con jq")
     p.add_argument("--perfil", choices=("work", "personal"), help="perfil de uso de esta consulta")
     p.add_argument("--solo", metavar="IDS", help="consulta solo estas fuentes, separadas por coma")
@@ -46,6 +46,9 @@ def _argumentos() -> argparse.ArgumentParser:
     p.add_argument("--fuentes", action="store_true", help="muestra el estado de cada fuente")
     p.add_argument("--configurar", action="store_true", help="crea el archivo de claves")
     p.add_argument("--borrar-cache", action="store_true", help="borra los resultados guardados")
+    p.add_argument("--web", action="store_true", help="abre la página local en el navegador")
+    p.add_argument("--puerto", type=int, default=8080, metavar="N", help="puerto de la página local (8080)")
+    p.add_argument("--sin-navegador", action="store_true", help="con --web, no abre el navegador")
     p.add_argument("--version", action="version", version=f"kuntur {__version__}")
     return p
 
@@ -118,8 +121,10 @@ class Sesion:
             texto = salida.a_json(self.informes, self.invalidos, self.cfg)
         elif ruta.lower().endswith(".md"):
             texto = salida.a_markdown(self.informes, self.cfg, self.pantalla)
+        elif ruta.lower().endswith(".html"):
+            texto = salida.a_html(self.informes, self.cfg, self.pantalla)
         else:
-            _aviso("El informe debe terminar en .json o .md")
+            _aviso("El informe debe terminar en .json, .md o .html")
             return False
         try:
             salida.escribir(ruta, texto)
@@ -172,6 +177,19 @@ class Sesion:
                 self.consultar(separar(linea))
 
 
+def _web(args: argparse.Namespace) -> int:
+    if args.indicadores or args.archivo:
+        raise config.ErrorConfig("--web no recibe indicadores: escríbelos en la página")
+    if not 1 <= args.puerto <= 65535:
+        raise config.ErrorConfig("--puerto debe estar entre 1 y 65535")
+    try:
+        from kuntur.web.servidor import servir
+    except ImportError:
+        raise config.ErrorConfig(
+            "esta instalación solo incluye la terminal. Agrega la página local con: ./install.sh --web") from None
+    return servir(args.puerto, args.perfil, navegador=not args.sin_navegador)
+
+
 def main(argv: list[str] | None = None) -> int:
     args = _argumentos().parse_args(argv)
     try:
@@ -179,8 +197,10 @@ def main(argv: list[str] | None = None) -> int:
             ruta, creado = config.crear_plantilla()
             print(f"{'Creado' if creado else 'Ya existía'}: {ruta}\nÁbrelo con un editor y agrega tus claves.")
             return 0
-        if args.salida and not args.salida.lower().endswith((".json", ".md")):
-            raise config.ErrorConfig("el informe debe terminar en .json o .md")
+        if args.web:
+            return _web(args)
+        if args.salida and not args.salida.lower().endswith((".json", ".md", ".html")):
+            raise config.ErrorConfig("el informe debe terminar en .json, .md o .html")
         cfg = config.cargar(args.perfil)
         for aviso in cfg.avisos:
             _aviso(aviso)

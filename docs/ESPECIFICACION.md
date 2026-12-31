@@ -1,6 +1,6 @@
 # Especificación funcional y visual
 
-Diseño de la aplicación web, todavía sin construir. La versión de terminal comparte la clasificación (§3) y el puntaje. Sus diferencias están en [DECISIONES.md](DECISIONES.md).
+Diseño original de la página local. La terminal comparte la clasificación (§3), las fuentes y el puntaje. Donde lo construido difiere de este documento, vale [DECISIONES.md](DECISIONES.md).
 
 ## 1. Qué hace
 

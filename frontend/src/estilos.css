@@ -1,0 +1,60 @@
+@import "tailwindcss";
+@import "@fontsource/inter/latin-400.css";
+@import "@fontsource/inter/latin-500.css";
+@import "@fontsource/inter/latin-600.css";
+@import "@fontsource/inter/latin-700.css";
+@import "@fontsource/jetbrains-mono/latin-400.css";
+@import "@fontsource/jetbrains-mono/latin-700.css";
+
+@theme {
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --color-fondo: #0b0e14;
+  --color-lateral: #0f141c;
+  --color-card: #141a23;
+  --color-sub: #18202c;
+  --color-consola: #0c1017;
+  --color-borde: #232e3d;
+  --color-borde2: #334155;
+  --color-acento: #0ea5e9;
+  --color-acento-claro: #38bdf8;
+  --color-acento-fondo: #0369a1;
+  --color-acento-tenue: #0c2a3d;
+  --color-exito: #4ade80;
+  --color-exito-fondo: #0d2b24;
+  --color-exito-borde: #166534;
+  --color-critico: #ef4444;
+  --color-critico-claro: #f87171;
+  --color-critico-fondo: #3b1219;
+  --color-critico-borde: #7f1d1d;
+  --color-alto: #f97316;
+  --color-aviso: #f59e0b;
+  --color-aviso-fondo: #33240a;
+  --color-aviso-borde: #92580c;
+  --color-texto: #f1f5f9;
+  --color-tenue: #8b9bb4;
+  --breakpoint-ancho: 1100px;
+}
+
+@layer base {
+  body { @apply bg-fondo font-sans text-sm text-texto; }
+  button, summary, label:has(input[type="checkbox"]) { cursor: pointer; }
+  button:disabled { cursor: not-allowed; opacity: 0.5; }
+  :focus-visible { outline: 2px solid var(--color-acento-claro); outline-offset: 2px; }
+  * { scrollbar-color: var(--color-borde2) transparent; scrollbar-width: thin; }
+}
+
+@layer components {
+  .boton { @apply inline-flex min-h-9 items-center justify-center gap-1.5 rounded-md border border-borde bg-sub px-3 text-xs font-medium text-texto hover:border-borde2; }
+  .boton-fuerte { @apply border-acento bg-acento-fondo hover:border-acento-claro; }
+  .card { @apply min-w-0 rounded-lg border border-borde bg-card p-4; }
+  .titulo { @apply text-[13px] font-semibold; }
+  .campo { @apply w-full rounded-md border border-borde bg-consola px-3 py-2 text-texto; }
+  .etiqueta { @apply rounded border border-borde2 bg-sub px-2 py-0.5 font-mono text-[11px]; }
+}
+
+dialog::backdrop { background: rgb(0 0 0 / 0.55); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}

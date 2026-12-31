@@ -600,7 +600,7 @@ def sherlock(ctx: Contexto, ind: Indicador) -> Resultado:
     # Argumentos como lista y sin shell; "--" impide que el username se lea como una opción.
     with tempfile.TemporaryDirectory() as carpeta, tempfile.TemporaryFile() as salida:
         proceso = subprocess.Popen(
-            [binario, "--no-color", "--print-found", "--timeout", "10", "--", ind.valor],
+            [binario, "--no-color", "--print-all", "--timeout", "10", "--", ind.valor],
             stdin=subprocess.DEVNULL, stdout=salida, stderr=subprocess.DEVNULL, cwd=carpeta)
         limite = time.monotonic() + ctx.fuente.timeout
         try:
@@ -616,8 +616,10 @@ def sherlock(ctx: Contexto, ind: Indicador) -> Resultado:
         salida.seek(0)
         texto = salida.read(red.MAX_BYTES).decode("utf-8", "replace")
     cuentas = dict(re.findall(r"(?m)^\[\+\] ([^:\n]+): (https?://\S+)", texto))
+    ausentes = re.findall(r"(?m)^\[-\] ([^:\n]+): Not Found!", texto)
+    sin_respuesta = len(re.findall(r"(?m)^\[-\] ", texto)) - len(ausentes)
     return _contexto(f"{len(cuentas)} posibles cuentas; el mismo nombre no prueba que sea la misma persona",
-                     facts={"accounts": cuentas})
+                     facts={"accounts": cuentas, "not_found": ausentes, "no_answer": sin_respuesta})
 
 
 @fuente("etherscan", "Etherscan", {"crypto_address"}, hosts=["api.etherscan.io"], clave="ETHERSCAN_API_KEY",
@@ -635,7 +637,7 @@ def etherscan(ctx: Contexto, ind: Indicador) -> Resultado:
     return _contexto(f"saldo {int(saldo) / 10**18:.6f} ETH", facts={"balance_wei": saldo})
 
 
-# Fuentes del catálogo que la versión de terminal todavía no consulta.
+# Fuentes del catálogo que todavía no se consultan.
 for _id, _nombre, _tipos, _uso in (
     ("cymru", "Team Cymru", IP, "unverified"),
     ("censys", "Censys", IP | {"domain"}, "restricted"),

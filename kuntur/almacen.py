@@ -63,6 +63,18 @@ class Almacen:
             finally:
                 self._db.execute("COMMIT")
 
+    def usadas(self, proveedor: str, ventana: int) -> int:
+        """Llamadas hechas a un proveedor en los últimos segundos indicados."""
+        with self._candado:
+            return int(self._db.execute("SELECT COUNT(*) FROM llamadas WHERE proveedor=? AND ts>?",
+                                        (proveedor, time.time() - ventana)).fetchone()[0])
+
+    def entradas(self) -> int:
+        """Resultados vigentes en la caché, sin contar las listas auxiliares."""
+        with self._candado:
+            return int(self._db.execute("SELECT COUNT(*) FROM cache WHERE expira>? AND substr(clave,1,1)<>'_'",
+                                        (time.time(),)).fetchone()[0])
+
     def borrar_cache(self) -> int:
         """Borra los resultados guardados, no las cuotas: el proveedor no las reinicia."""
         with self._candado:
