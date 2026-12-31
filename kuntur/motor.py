@@ -32,7 +32,9 @@ class Informe:
 def impedimento(f: Fuente, cfg: Config) -> tuple[str, str, str] | None:
     """(status, error_code, explicación) si la fuente no puede consultarse."""
     if f.consultar is None:
-        return "skipped", "not_implemented", "pendiente en la versión de terminal"
+        return "skipped", "not_implemented", "todavía no disponible en Kuntur"
+    if f.id in cfg.desactivadas:
+        return "skipped", "disabled", "desactivada en los ajustes"
     if cfg.perfil == "work" and f.uso == "restricted" and f.id not in cfg.licencias:
         return "skipped", "license", "apagada en el perfil work por sus términos de uso"
     if f.clave_obligatoria and not cfg.claves.get(f.clave or ""):
@@ -40,30 +42,32 @@ def impedimento(f: Fuente, cfg: Config) -> tuple[str, str, str] | None:
     return None
 
 
-def _limites(f: Fuente, cfg: Config) -> tuple[tuple[int, int], ...]:
+def limites(f: Fuente, cfg: Config) -> tuple[tuple[int, int], ...]:
     if f.limites_sin_clave is not None and not cfg.claves.get(f.clave or ""):
         return f.limites_sin_clave
     return f.limites
 
 
-def estimar(indicadores: list[Indicador], elegidas: list[Fuente], cfg: Config) -> int:
-    """Tiempo máximo: 60 s más la espera que imponga la cuota más lenta, con tope de 300 s."""
+def estimar(indicadores: list[Indicador], elegidas: list[Fuente], cfg: Config, base: int = BASE_S) -> int:
+    """Tiempo máximo: la base (60 s) más la espera que imponga la cuota más lenta, con tope de 300 s."""
     espera = 0
     for f in elegidas:
         if impedimento(f, cfg):
             continue
         n = sum(i.tipo in f.tipos for i in indicadores)
-        for cantidad, ventana in _limites(f, cfg):
+        for cantidad, ventana in limites(f, cfg):
             if n and ventana <= 60:
                 espera = max(espera, (n - 1) // cantidad * ventana)
-    return min(TOPE_S, BASE_S + espera)
+    return min(TOPE_S, base + espera)
 
 
 def investigar(indicadores: list[Indicador], cfg: Config, almacen: Almacen, *,
                solo: frozenset[str] | None = None, usar_cache: bool = True,
                avance: Callable[[Indicador, Resultado, int, int], None] | None = None,
+               al_iniciar: Callable[[Indicador, str], None] | None = None,
+               detener: threading.Event | None = None, ttl: int = TTL,
                tiempo: float | None = None) -> tuple[list[Informe], bool]:
-    """Devuelve (informes, interrumpido). Ctrl+C conserva lo ya recibido."""
+    """Devuelve (informes, interrumpido). Ctrl+C o `detener` conservan lo ya recibido."""
     elegidas = [f for f in FUENTES.values() if solo is None or f.id in solo]
     limite = time.monotonic() + (tiempo or estimar(indicadores, elegidas, cfg))
     informes = {i: Informe(i) for i in indicadores}
@@ -91,7 +95,7 @@ def investigar(indicadores: list[Indicador], cfg: Config, almacen: Almacen, *,
         if usar_cache and (guardado := almacen.leer(clave_cache)):
             return Resultado(**{**guardado, "from_cache": True})
         with turnos[f.id]:
-            while (espera := almacen.reservar(f.id, _limites(f, cfg))) > 0:
+            while (espera := almacen.reservar(f.id, limites(f, cfg))) > 0:
                 if time.monotonic() + espera > limite:
                     raise ErrorFuente("cuota_agotada", "rate_limit")
                 if cancelado.wait(espera):
@@ -103,11 +107,13 @@ def investigar(indicadores: list[Indicador], cfg: Config, almacen: Almacen, *,
                 r = f.consultar(Contexto(f, cfg.claves.get(f.clave or ""), almacen, cancelado), ind)
         r.module = f.id
         if r.status == "ok":
-            almacen.guardar(clave_cache, r.dict(), TTL if r.cache_ttl_s is None else r.cache_ttl_s)
+            almacen.guardar(clave_cache, r.dict(), ttl if r.cache_ttl_s is None else r.cache_ttl_s)
         return r
 
     def lanzar(f: Fuente, ind: Indicador) -> None:
         pendientes[ind].add(f.id)
+        if al_iniciar:
+            al_iniciar(ind, f.id)
         threading.Thread(target=trabajar, args=(f, ind), daemon=True).start()
 
     def segunda_etapa(ind: Indicador) -> None:
@@ -143,6 +149,9 @@ def investigar(indicadores: list[Indicador], cfg: Config, almacen: Almacen, *,
         while any(pendientes.values()):
             restante = limite - time.monotonic()
             if restante <= 0:
+                break
+            if detener is not None and detener.is_set():
+                interrumpido = True
                 break
             try:
                 ind, r = cola.get(timeout=min(restante, 0.5))

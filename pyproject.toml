@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "kuntur-cli"
-description = "Investigación pasiva de indicadores de compromiso (IOC) desde la terminal"
+description = "Investigación pasiva de indicadores de compromiso (IOC) desde la terminal o una página local"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
@@ -14,6 +14,9 @@ keywords = ["osint", "ioc", "threat-intelligence", "soc", "cli"]
 dependencies = []
 dynamic = ["version"]
 
+[project.optional-dependencies]
+web = ["fastapi>=0.170.8,<0.171", "uvicorn>=0.58,<0.59", "websockets>=17,<18"]
+
 [project.urls]
 Repository = "https://github.com/nicozdevp/kuntur"
 
@@ -21,10 +24,12 @@ Repository = "https://github.com/nicozdevp/kuntur"
 kuntur = "kuntur.cli:main"
 
 [tool.setuptools]
-packages = ["kuntur"]
+packages = ["kuntur", "kuntur.data", "kuntur.web", "kuntur.web.estatico", "kuntur.web.estatico.assets"]
 
 [tool.setuptools.package-data]
-kuntur = ["data/tlds.txt"]
+"kuntur.data" = ["tlds.txt"]
+"kuntur.web.estatico" = ["*"]
+"kuntur.web.estatico.assets" = ["*"]
 
 [tool.setuptools.dynamic]
 version = { attr = "kuntur.__version__" }

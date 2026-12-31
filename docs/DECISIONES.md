@@ -27,3 +27,20 @@
 | Se eliminan los caracteres de control | Una respuesta externa podría manipular la terminal |
 | Las claves van en un archivo con permisos 600 | Funciona en servidores sin escritorio, donde no hay llavero del sistema |
 | Sin historial, grafo ni mapa | Es la versión liviana. El informe se guarda con `-o` |
+
+
+## Propias de la página local
+
+| Decisión | Motivo |
+|---|---|
+| Usa el motor de la terminal, con hilos, en lugar de `httpx` y `aiosqlite` | Una sola implementación de las fuentes, las cuotas y el puntaje |
+| La página compilada está en el repositorio | Para usar Kuntur no hace falta Node. CI comprueba que corresponda al código |
+| Las claves van en el mismo `.env` de la terminal, no en el llavero del sistema | Se configuran una vez para las dos |
+| Un escaneo hecho en `work` se repite siempre como `work` | Cambiar de perfil no debe liberar un indicador del trabajo hacia fuentes sin licencia |
+| Títulos en inglés y explicaciones en español | Los títulos siguen el diseño. Los textos de las fuentes son los de la terminal |
+| Las 9 fuentes sin programar muestran `PENDING` | `OFF` significa que la persona la apagó |
+| El grafo muestra hasta 6 relaciones por fuente y agrupa el resto | crt.sh puede informar 50 nombres y taparía a las demás |
+| Cada nodo dice la relación y la fuente que la afirma | En las aristas, los textos se superponían |
+| El detalle muestra la respuesta normalizada, no la original | El motor solo conserva los campos que usa |
+| El tipo de un indicador no se cambia a mano | Las reglas de la terminal ya son explícitas: un username lleva `@` |
+| Sin opción para escuchar en la red | La página no tiene contraseña |
